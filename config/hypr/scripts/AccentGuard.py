@@ -65,6 +65,50 @@ def readable(hexcol):
     return to_hex(tuple(c * 255 for c in colorsys.hls_to_rgb(h, 0.92, s)))
 
 
+def fix_terminal_palette():
+    """Keep kitty's ANSI hue colours readable on the dark background.
+
+    wallust derives the 16 terminal colours from the wallpaper and does not
+    guarantee contrast, so on a dark/muddy wallpaper red/green/yellow come out
+    nearly the same brightness as the background and vanish. Lighten only the
+    hue slots (1-6, 9-14) until each clears a floor; leave the greys (0, 8) and
+    whites (7, 15) alone so the theme still reads as dark.
+    """
+    FLOOR = 4.0
+    kitty = C / "kitty/kitty-themes/01-Wallust.conf"
+    if not kitty.exists():
+        return
+    text = kitty.read_text()
+    changed = False
+    for n in (1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14):
+        m = re.search(rf"^(color{n})(\s+)#([0-9A-Fa-f]{{6}})\b", text, re.M)
+        if not m:
+            continue
+        old = m.group(3).upper()
+        new = lighten_to(old, FLOOR)
+        if new.upper() == old:
+            continue
+        text = text[:m.start()] + f"{m.group(1)}{m.group(2)}#{new}" + text[m.end():]
+        changed = True
+        print(f"terminal color{n}: {old} -> {new} (was too dark on #11111b)")
+    if changed:
+        kitty.write_text(text)
+
+
+def lighten_to(hexcol, floor):
+    rgb = to_rgb(hexcol)
+    if contrast(rgb, BG) >= floor:
+        return hexcol
+    h, l, s = colorsys.rgb_to_hls(*(c / 255 for c in rgb))
+    s = max(s, 0.35) if s > 0.08 else s
+    while l < 0.92:
+        l += 0.02
+        cand = tuple(c * 255 for c in colorsys.hls_to_rgb(h, l, s))
+        if contrast(cand, BG) >= floor:
+            return to_hex(cand)
+    return to_hex(tuple(c * 255 for c in colorsys.hls_to_rgb(h, 0.92, s)))
+
+
 def main():
     text = HYPR.read_text()
     cols = {}
@@ -113,6 +157,7 @@ def main():
         "# written by AccentGuard.py from the wallpaper — do not edit\n"
         f"cursor {a}\nselection_background {a}\nselection_foreground #11111b\n"
         f"active_tab_background {a}\nactive_tab_foreground #11111b\nactive_border_color {a}\nurl_color {a}\n")
+    fix_terminal_palette()
     subprocess.run(["pkill", "-SIGUSR1", "-x", "kitty"], check=False)
 
     # recolor Adwaita folder icons to match the accent
