@@ -47,7 +47,7 @@ declare -A effects=(
 no-effects() {
     swww img -o "$focused_monitor" "$wallpaper_current" $SWWW_PARAMS &&
     wait $!
-    wallust run "$wallpaper_current" -s &&
+    $HOME/.config/hypr/scripts/WallustRun.sh "$wallpaper_current" -s &&
     wait $!
     python3 -I "$HOME/.config/hypr/scripts/AccentGuard.py" || true   # readable accent + GTK/kitty accent
     # Refresh rofi, waybar, wallust palettes
@@ -88,7 +88,7 @@ main() {
 
             sleep 2
   
-            wallust run "$wallpaper_output" -s &
+            $HOME/.config/hypr/scripts/WallustRun.sh "$wallpaper_output" -s &
             sleep 1
             python3 -I "$HOME/.config/hypr/scripts/AccentGuard.py" || true   # readable accent + GTK/kitty accent
             # Refresh rofi, waybar, wallust palettes

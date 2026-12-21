@@ -338,7 +338,7 @@ case "$DISTRO" in
 esac || warn "Waiting-screen build tools unavailable; using the wallpaper fallback."
 python3 "$HERE/native/startup-wallpaper/build-startup-wallpaper.py"
 python3 "$HOME/.config/hypr/scripts/StartupWallpaperCache.py" || true
-command -v wallust >/dev/null && wallust run "$WP" >/dev/null 2>&1 || true
+command -v wallust >/dev/null && "$HOME/.config/hypr/scripts/WallustRun.sh" "$WP" >/dev/null 2>&1 || true
 python3 -I "$HOME/.config/hypr/scripts/AccentGuard.py" >/dev/null 2>&1 || true   # also builds the Accent-Folders icon theme
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
 [[ -d /usr/share/themes/Flat-Remix-GTK-Blue-Dark || -d "$HOME/.themes/Flat-Remix-GTK-Blue-Dark" ]] \
